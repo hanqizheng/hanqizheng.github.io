@@ -1,9 +1,9 @@
 import { PostArticle } from "@/components/PostArticle";
 import {
-  getCachedPublishedPostByAnyLocaleSlugOrCanonicalSlug,
-  getCachedPublishedPostBySlugOrCanonicalSlug
+  getCachedPublishedPostBySlugOrCanonicalSlug,
+  listCachedAllPublishedPosts
 } from "@/lib/cached-posts";
-import { localeHomePath, type Locale } from "@/lib/i18n";
+import { type Locale } from "@/lib/i18n";
 import { createPostMetadata, localizedPostAlternates } from "@/lib/post-metadata";
 import { canonicalPostSlug } from "@/lib/slug";
 import { postPath } from "@/lib/urls";
@@ -24,25 +24,20 @@ export async function postMetadata(locale: Locale, params: PostParams): Promise<
     };
   }
 
-  return createPostMetadata(post, localizedPostAlternates(post));
+  const translations = await loadPublishedTranslations(post.translation_key);
+  return createPostMetadata(post, localizedPostAlternates(translations));
 }
 
 export async function LocalizedPostPage({ locale, params }: { locale: Locale; params: PostParams }) {
   const post = await loadPost(locale, params.slug);
 
   if (!post) {
-    const sourcePost = await loadAnyLocalePost(params.slug);
-
-    if (sourcePost) {
-      permanentRedirect(localeHomePath(locale));
-    }
-
     notFound();
   }
 
   const path = postPath(post);
 
-  if (path !== `/${locale}/posts/${encodeURIComponent(decodeURIComponent(params.slug))}`) {
+  if (path !== `/${locale}/posts/${encodeURIComponent(safeDecodeURIComponent(params.slug))}`) {
     permanentRedirect(path);
   }
 
@@ -50,11 +45,19 @@ export async function LocalizedPostPage({ locale, params }: { locale: Locale; pa
 }
 
 const loadPost = cache(async (locale: Locale, slugParam: string) => {
-  const slug = canonicalPostSlug(decodeURIComponent(slugParam));
+  const slug = canonicalPostSlug(safeDecodeURIComponent(slugParam));
   return getCachedPublishedPostBySlugOrCanonicalSlug(slug, locale);
 });
 
-const loadAnyLocalePost = cache(async (slugParam: string) => {
-  const slug = canonicalPostSlug(decodeURIComponent(slugParam));
-  return getCachedPublishedPostByAnyLocaleSlugOrCanonicalSlug(slug);
+function safeDecodeURIComponent(value: string) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+const loadPublishedTranslations = cache(async (translationKey: string) => {
+  const posts = await listCachedAllPublishedPosts();
+  return posts.filter((post) => post.translation_key === translationKey);
 });

@@ -7,13 +7,49 @@
     <title>Handler 已迁移</title>
     <script>
       (() => {
-        const destination = new URL("https://hanqizheng.vercel.app");
-        const currentPath = window.location.pathname;
-        destination.pathname =
-          currentPath === "/" || currentPath === "/index.html" ? "/zh" : currentPath;
-        destination.search = window.location.search;
-        destination.hash = window.location.hash;
-        window.location.replace(destination.toString());
+        const destination = resolveDestination(window.location);
+        window.location.replace(destination);
+
+        function resolveDestination(location) {
+          const url = new URL("https://hanqizheng.vercel.app");
+          const rawPath = location.pathname || "/";
+          const legacyMap = {
+            "/": "/zh",
+            "/index.html": "/zh",
+            "/posts": "/zh",
+            "/posts/": "/zh",
+            "/about": "/zh/about",
+            "/about/": "/zh/about",
+            "/about.html": "/zh/about",
+            "/feed.xml": "/rss.xml",
+            "/atom.xml": "/rss.xml"
+          };
+          const legacyPostMatch = rawPath.match(
+            /^\/(\d{4})\/(\d{2})\/(\d{2})\/([^/]+?)(?:\.html)?\/?$/
+          );
+
+          if (legacyMap[rawPath]) {
+            url.pathname = legacyMap[rawPath];
+          } else if (/^\/page\d+\/?$/.test(rawPath)) {
+            url.pathname = "/zh";
+          } else if (legacyPostMatch) {
+            url.pathname = `/posts/${encodeURIComponent(safeDecode(legacyPostMatch[4]))}`;
+          } else {
+            url.pathname = rawPath;
+          }
+
+          url.search = location.search;
+          url.hash = location.hash;
+          return url.toString();
+        }
+
+        function safeDecode(value) {
+          try {
+            return decodeURIComponent(value);
+          } catch {
+            return value;
+          }
+        }
       })();
     </script>
     <noscript>
@@ -49,7 +85,45 @@
   <body>
     <main>
       <p>博客已迁移，正在前往新地址。</p>
-      <a href="https://hanqizheng.vercel.app/zh">继续访问 Handler</a>
+      <a id="redirect-link" href="https://hanqizheng.vercel.app/zh">继续访问 Handler</a>
     </main>
+    <script>
+      (() => {
+        const link = document.getElementById("redirect-link");
+        if (!link) return;
+        const url = new URL("https://hanqizheng.vercel.app");
+        const rawPath = window.location.pathname || "/";
+        const legacyMap = {
+          "/": "/zh",
+          "/index.html": "/zh",
+          "/posts": "/zh",
+          "/posts/": "/zh",
+          "/about": "/zh/about",
+          "/about/": "/zh/about",
+          "/about.html": "/zh/about",
+          "/feed.xml": "/rss.xml",
+          "/atom.xml": "/rss.xml"
+        };
+        const legacyPostMatch = rawPath.match(
+          /^\/(\d{4})\/(\d{2})\/(\d{2})\/([^/]+?)(?:\.html)?\/?$/
+        );
+        if (legacyMap[rawPath]) {
+          url.pathname = legacyMap[rawPath];
+        } else if (/^\/page\d+\/?$/.test(rawPath)) {
+          url.pathname = "/zh";
+        } else if (legacyPostMatch) {
+          let decoded = legacyPostMatch[4];
+          try {
+            decoded = decodeURIComponent(decoded);
+          } catch {}
+          url.pathname = `/posts/${encodeURIComponent(decoded)}`;
+        } else {
+          url.pathname = rawPath;
+        }
+        url.search = window.location.search;
+        url.hash = window.location.hash;
+        link.href = url.toString();
+      })();
+    </script>
   </body>
 </html>

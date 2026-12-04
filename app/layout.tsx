@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     template: "%s | 「Handler」"
   },
   description: defaultDictionary.meta.siteDescription,
-  authors: [{ name: "Qizheng Han", url: "https://hanqizheng.github.io" }]
+  authors: [{ name: "Qizheng Han", url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://hanqizheng.vercel.app" }]
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

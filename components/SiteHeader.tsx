@@ -9,9 +9,27 @@ import {
 import { Menu, Moon, Sun, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 type Theme = "light" | "dark";
+
+function subscribeTheme(onStoreChange: () => void) {
+  const observer = new MutationObserver(onStoreChange);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"]
+  });
+
+  return () => observer.disconnect();
+}
+
+function getThemeSnapshot(): Theme {
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+}
+
+function getServerThemeSnapshot(): Theme {
+  return "light";
+}
 
 const HEADER_LABELS: Record<
   Locale,
@@ -43,22 +61,14 @@ export function SiteHeader() {
   const pathname = usePathname() || "/";
   const locale = getLocaleFromPathname(pathname);
   const labels = HEADER_LABELS[locale];
-  const [theme, setTheme] = useState<Theme>("light");
-  const [menuOpen, setMenuOpen] = useState(false);
+  const theme = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot);
+  const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null);
+  const menuOpen = menuOpenPath === pathname;
   const [hasScrolled, setHasScrolled] = useState(false);
-
-  useEffect(() => {
-    const currentTheme = document.documentElement.dataset.theme;
-    setTheme(currentTheme === "dark" ? "dark" : "light");
-  }, [pathname]);
 
   useEffect(() => {
     document.documentElement.lang = locale === "zh" ? "zh-CN" : "en";
   }, [locale]);
-
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
 
   useEffect(() => {
     let animationFrame = 0;
@@ -83,7 +93,6 @@ export function SiteHeader() {
     const nextTheme = theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = nextTheme;
     localStorage.setItem("theme", nextTheme);
-    setTheme(nextTheme);
   }
 
   return (
@@ -109,7 +118,7 @@ export function SiteHeader() {
         <button
           className="site-action-button site-menu-button"
           type="button"
-          onClick={() => setMenuOpen((open) => !open)}
+          onClick={() => setMenuOpenPath((openPath) => (openPath === pathname ? null : pathname))}
           aria-expanded={menuOpen}
           aria-controls="site-mobile-menu"
           aria-label={menuOpen ? "关闭导航" : "打开导航"}
