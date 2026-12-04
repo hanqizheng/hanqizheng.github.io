@@ -12,7 +12,7 @@ const localeCanonicalSlugs = new Set();
 const missingImages = [];
 const missingCovers = [];
 const metadataIssues = [];
-const localizedTranslationKeys = new Map();
+const localeTranslationKeys = new Set();
 
 for (const file of files) {
   const post = parsePostFile(join(contentDir, file));
@@ -23,9 +23,23 @@ for (const file of files) {
   }
 
   if (localizedFileMatch) {
-    const locales = localizedTranslationKeys.get(post.translationKey) ?? new Set();
-    locales.add(post.locale);
-    localizedTranslationKeys.set(post.translationKey, locales);
+    const fileLocale = localizedFileMatch[1];
+
+    if (post.locale !== fileLocale) {
+      metadataIssues.push({
+        file,
+        field: "locale",
+        detail: `Front Matter locale 必须与文件后缀 .${fileLocale}.md 一致。`
+      });
+    }
+
+    if (!post.frontMatter.translationKey) {
+      metadataIssues.push({
+        file,
+        field: "translationKey",
+        detail: "使用语言后缀的新文章必须显式提供稳定的 translationKey。"
+      });
+    }
   }
 
   if (post.coverTextTone !== null && !["light", "dark"].includes(post.coverTextTone)) {
@@ -77,6 +91,14 @@ for (const file of files) {
 
   localeCanonicalSlugs.add(localeCanonicalSlug);
 
+  const localeTranslationKey = `${post.locale}:${post.translationKey}`;
+
+  if (localeTranslationKeys.has(localeTranslationKey)) {
+    throw new Error(`Duplicate translation key: ${localeTranslationKey}`);
+  }
+
+  localeTranslationKeys.add(localeTranslationKey);
+
   if (post.coverSrc) {
     const coverPath = String(post.coverSrc);
     const localCoverPath = coverPath.startsWith("/") ? coverPath.slice(1) : coverPath;
@@ -117,16 +139,6 @@ for (const file of files) {
   }
 }
 
-for (const [translationKey, locales] of localizedTranslationKeys) {
-  if (!locales.has("zh") || !locales.has("en")) {
-    metadataIssues.push({
-      translationKey,
-      field: "locale",
-      detail: "使用语言后缀的新文章必须同时提供 .zh.md 与 .en.md。"
-    });
-  }
-}
-
 console.log(
   JSON.stringify(
     {
@@ -149,7 +161,7 @@ if (metadataIssues.length > 0) {
   process.exitCode = 1;
 }
 
-if ((missingImages.length > 0 || missingCovers.length > 0) && process.env.STRICT_CONTENT_VALIDATION === "1") {
+if (missingImages.length > 0 || missingCovers.length > 0) {
   process.exitCode = 1;
 }
 

@@ -1,6 +1,5 @@
-import { localizedAlternates } from "@/lib/i18n";
-import type { PublishedPost } from "@/lib/posts";
-import { canonicalPostSlug } from "@/lib/slug";
+import type { PublishedPost, PublishedPostSummary } from "@/lib/posts";
+import { getPostCover } from "@/lib/post-visuals";
 import { postPath, siteUrl } from "@/lib/urls";
 import type { Metadata } from "next";
 
@@ -10,8 +9,14 @@ export function createPostMetadata(post: PublishedPost, languages?: LanguageAlte
   const canonicalPath = postPath(post);
   const canonicalUrl = absoluteSiteUrl(canonicalPath);
   const description = summarizeMetadataText(post.excerpt ?? post.content_markdown);
-  const imageUrl = findFirstMarkdownImageUrl(post.content_markdown);
+  const cover = getPostCover(post);
+  const imageUrl = cover
+    ? absoluteSiteUrl(cover.src)
+    : findFirstMarkdownImageUrl(post.content_markdown);
   const images = imageUrl ? [{ url: imageUrl, alt: post.title }] : undefined;
+  const alternateLocales = Object.keys(languages ?? {})
+    .filter((locale) => locale !== post.locale)
+    .map(openGraphLocale);
 
   return {
     title: post.title,
@@ -28,7 +33,7 @@ export function createPostMetadata(post: PublishedPost, languages?: LanguageAlte
       url: canonicalUrl,
       siteName: "「Handler」",
       locale: post.locale === "zh" ? "zh_CN" : "en_US",
-      alternateLocale: [post.locale === "zh" ? "en_US" : "zh_CN"],
+      alternateLocale: alternateLocales.length > 0 ? alternateLocales : undefined,
       authors: [post.author],
       publishedTime: post.published_at ?? undefined,
       images
@@ -42,8 +47,10 @@ export function createPostMetadata(post: PublishedPost, languages?: LanguageAlte
   };
 }
 
-export function localizedPostAlternates(post: Pick<PublishedPost, "translation_key">) {
-  return localizedAlternates(`/posts/${canonicalPostSlug(post.translation_key)}`);
+export function localizedPostAlternates(
+  posts: Array<Pick<PublishedPostSummary, "locale" | "slug">>
+): LanguageAlternates {
+  return Object.fromEntries(posts.map((post) => [post.locale, postPath(post)]));
 }
 
 function summarizeMetadataText(value: string) {
@@ -81,4 +88,8 @@ function normalizeImagePath(src: string) {
 
 function absoluteSiteUrl(pathOrUrl: string) {
   return new URL(pathOrUrl, siteUrl()).toString();
+}
+
+function openGraphLocale(locale: string) {
+  return locale === "zh" ? "zh_CN" : "en_US";
 }

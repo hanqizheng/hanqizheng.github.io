@@ -4,12 +4,20 @@
 
 ## 1. 文件与 Front Matter
 
-新文章使用中英文配对文件：
+新文章使用带语言后缀的文件。中文或英文可以独立发布；译文完成后再添加另一种语言：
 
 ```text
 content/posts/2026-06-01-my-post.zh.md
 content/posts/2026-06-01-my-post.en.md
 ```
+
+推荐使用脚手架创建草稿和对应的图片目录：
+
+```bash
+pnpm new:post -- --title "文章标题" --slug my-post
+```
+
+用 `--locale en` 创建英文文章，用 `--dry-run` 先预览结果。如果随后添加译文，两种语言使用相同的 `translationKey`。
 
 ```yaml
 ---
@@ -28,13 +36,16 @@ featured: false
 ---
 ```
 
-- 新文章必须提供 `.zh.md` / `.en.md` 配对；仓库内没有语言后缀的文件是历史内容，仍按中文读取并渐进整理。
+- 每种语言可以独立发布。只有真实存在的译文才会进入页面的 alternate language metadata。
+- 文件后缀、Front Matter 的 `locale` 必须一致；同一篇文章的译文共享稳定的 `translationKey`。
+- 仓库内没有语言后缀的文件是历史内容，仍按中文读取并渐进整理。
 - 封面是随代码部署到 Vercel 的静态资源，放在 `public/covers/`。
 - 推荐尺寸为 `1600 × 900`，格式为 WebP，文件名使用稳定的 `translationKey`。
 - `coverPosition` 使用 CSS `object-position` 语法，例如 `center`、`50% 35%`。
 - `coverTextTone` 是封面必填项，决定标题使用深色还是浅色。淡色、大色块封面通常使用 `dark`；深色照片通常使用 `light`。
 - `featured: true` 是编辑选择，控制文章是否进入首页“近期专题”。精选文章必须提供封面；普通文章不再因为有封面而自动成为精选。
 - 数据库只保存静态路径和裁切位置，不保存图片文件。
+- 新增或替换图片后运行 `pnpm images:metadata`。`pnpm dev` 和 `pnpm build` 也会自动刷新尺寸清单，用于为正文图片输出 `width` / `height`，减少加载时布局偏移。
 
 可以从 [`content/post-template.zh.md`](../content/post-template.zh.md) 复制完整模板。
 
@@ -120,6 +131,6 @@ pnpm lint
 pnpm build
 ```
 
-`validate:content` 会检查 Front Matter、双语配对、静态封面和正文图片路径，并拒绝不可见控制字符、末尾横幅、未闭合代码块、不成对的行内代码标记，以及缺少空格的标题或列表。
+`validate:content` 会检查 Front Matter、语言与 `translationKey`、图片尺寸清单、静态封面和正文图片路径。缺失图片或封面会直接导致校验失败；它也会拒绝不可见控制字符、末尾横幅、未闭合代码块、不成对的行内代码标记，以及缺少空格的标题或列表。
 
 所有文章都禁止在正文中重复一级标题。对于使用 `.zh.md` / `.en.md` 新格式的文章，校验还会强制要求图片提供有效 Alt 文本、代码块提供语言。无语言后缀的历史文章在后两项上暂时使用兼容规则；编辑旧文章时应按本规范逐步整理。

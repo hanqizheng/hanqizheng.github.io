@@ -26,7 +26,7 @@ const createPostSchema = z
   .superRefine((value, context) => {
     if (value.cover && !value.coverTextTone) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["coverTextTone"],
         message: "covers require an explicit coverTextTone"
       });
@@ -34,7 +34,7 @@ const createPostSchema = z
 
     if (value.featured && !value.cover) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["cover"],
         message: "featured posts require a cover"
       });
@@ -89,7 +89,7 @@ export async function POST(request: Request) {
     publishedAt: normalizePublishedAt(body.publishedAt)
   });
 
-  revalidateTag(PUBLISHED_POSTS_CACHE_TAG);
+  revalidateTag(PUBLISHED_POSTS_CACHE_TAG, { expire: 0 });
 
   return Response.json({ post }, { status: 201 });
 }

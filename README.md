@@ -4,14 +4,22 @@ Minimal personal blog built with Next.js App Router and Supabase Postgres.
 
 ## Write and publish
 
-Create Markdown files under `content/posts`. New posts should be written as a bilingual pair:
+Create localized Markdown files under `content/posts`. A post can be published in one language; add the other file only when a translation is ready:
 
 ```text
 content/posts/2026-06-01-my-post.zh.md
 content/posts/2026-06-01-my-post.en.md
 ```
 
-The date and base slug identify the same article across languages. Existing legacy files named `YYYY-MM-DD-slug.md` are treated as `zh`, so old content does not need to be renamed immediately.
+Existing legacy files named `YYYY-MM-DD-slug.md` are treated as `zh`, so old content does not need to be renamed immediately. Translated versions share a stable `translationKey`; their dates and URL slugs may differ.
+
+Create a ready-to-edit draft and its image directory with:
+
+```bash
+pnpm new:post -- --title "My post" --slug my-post --locale en
+```
+
+Use `--dry-run` to preview the generated file. To add a translation later, run the command again with the other locale and the same `--translation-key`.
 
 ```md
 ---
@@ -133,7 +141,7 @@ One-time setup:
 
 5. **Keep GitHub Pages as a redirect only.** The `deploy-pages-redirect.yml` workflow publishes the static files under `github-pages-redirect/`, so `https://hanqizheng.github.io/` and historical paths forward readers to the Vercel deployment. The Next.js application itself still runs only on Vercel because it depends on server rendering and Supabase.
 
-After the first production deploy, the publishing loop is fully automatic: commit a bilingual Markdown pair under `content/posts`, open a PR (Vercel builds a preview), and merge to `master` — the merge triggers the Vercel production deploy, and the `sync-posts` workflow loads the new Markdown into Supabase.
+After the first production deploy, the publishing loop is fully automatic: commit one or more localized Markdown files under `content/posts`, open a PR (Vercel builds a preview), and merge to `master` — the merge triggers the Vercel production deploy, and the `sync-posts` workflow loads the new Markdown into Supabase.
 
 ## API publishing
 

@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { ArticleGallery } from "@/components/ArticleGallery";
+import imageMetadata from "@/lib/generated-image-metadata.json";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { remarkArticleMedia } from "@/lib/remark-article-media";
 import { MarkdownAsync } from "react-markdown";
@@ -72,15 +73,18 @@ export async function MarkdownRenderer({ markdown, locale }: MarkdownRendererPro
               </div>
             );
           },
-          // Markdown image dimensions are not known ahead of time, so use plain img for faithful rendering.
           img: ({ src, alt, node, ...props }) => {
             void node;
+            const normalizedSrc = normalizeImageSrc(typeof src === "string" ? src : undefined);
+            const dimensions = getImageDimensions(normalizedSrc);
 
             return (
               <img
                 {...props}
-                src={normalizeImageSrc(typeof src === "string" ? src : undefined)}
+                src={normalizedSrc}
                 alt={alt ?? ""}
+                width={dimensions?.width}
+                height={dimensions?.height}
                 loading="lazy"
                 decoding="async"
               />
@@ -106,4 +110,17 @@ function normalizeImageSrc(src: string | undefined) {
   }
 
   return src;
+}
+
+function getImageDimensions(src: string) {
+  const path = safeDecodeUri(src.split(/[?#]/)[0]);
+  return (imageMetadata as Record<string, { width: number; height: number }>)[path];
+}
+
+function safeDecodeUri(value: string) {
+  try {
+    return decodeURI(value);
+  } catch {
+    return value;
+  }
 }
